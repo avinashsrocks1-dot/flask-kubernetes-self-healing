@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-k8s-deployment
+  labels:
+    app: flask-k8s-demo
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: flask-k8s-demo
+
+  template:
+    metadata:
+      labels:
+        app: flask-k8s-demo
+
+    spec:
+      containers:
+        - name: flask-container
+          image: flask-k8s-demo:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi
