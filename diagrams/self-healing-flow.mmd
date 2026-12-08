@@ -1,0 +1,25 @@
+flowchart TD
+    Start["Deployment declares desired replicas = 2"]
+    RS["ReplicaSet observes actual Pod count"]
+    Check{"Are 2 Pods available?"}
+    Stable["Desired state maintained"]
+    Delete["One Pod is manually deleted"]
+    Low["Actual Pod count falls below 2"]
+    Replace["ReplicaSet creates replacement Pod"]
+    Ready["Replacement starts and passes readiness"]
+    Probe["Liveness probe checks /health"]
+    Healthy{"Does liveness check return HTTP 200?"}
+    Continue["Container continues running"]
+    Fail["Repeated liveness failures"]
+    Restart["Kubelet restarts affected container"]
+    Recheck["Liveness checks resume"]
+
+    Start --> RS --> Check
+    Check -->|Yes| Stable
+    Check -->|No| Replace
+    Delete --> Low --> RS
+    Replace --> Ready --> RS
+    Stable --> Probe
+    Probe --> Healthy
+    Healthy -->|Yes| Continue
+    Healthy -->|No| Fail --> Restart --> Recheck --> Probe

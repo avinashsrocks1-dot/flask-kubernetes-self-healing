@@ -1,0 +1,19 @@
+PROJECT DOCUMENTATION COMPLETION
+
+This archive contains five documentation files to add to the existing project.
+
+Files included:
+- docs/step-by-step-guide.md
+- docs/troubleshooting.md
+- docs/interview-presentation.md
+- diagrams/architecture.mmd
+- diagrams/self-healing-flow.mmd
+
+INSTALLATION:
+1. Extract this ZIP directly into:
+   D:\DevOps-Projects\project-1-flask-kubernetes
+2. If Windows asks whether to replace the existing step-by-step-guide.md or empty diagram files, choose Replace.
+3. The existing README.md, docs/architecture.md and docs/technical-explanation.md are not included and will not be changed.
+4. No Docker, Kind or Kubernetes commands need to be run to install these documentation files.
+
+The command examples inside the Markdown documents are reference instructions only.

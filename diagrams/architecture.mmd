@@ -1,0 +1,27 @@
+flowchart TB
+    User["User / curl client"]
+    PF["kubectl port-forward<br/>localhost:5000 → Service:5000"]
+    SVC["Kubernetes Service<br/>flask-k8s-service<br/>NodePort: 30050"]
+    DEP["Deployment<br/>flask-k8s-deployment<br/>replicas: 2"]
+    RS["ReplicaSet"]
+    P1["Pod 1<br/>Flask container :5000"]
+    P2["Pod 2<br/>Flask container :5000"]
+    APP["Flask endpoints<br/>/  |  /health  |  /health-fail"]
+
+    User --> PF --> SVC
+    DEP --> RS
+    RS --> P1
+    RS --> P2
+    SVC --> P1
+    SVC --> P2
+    P1 --> APP
+    P2 --> APP
+
+    subgraph Kind["Local Kind Kubernetes cluster"]
+        SVC
+        DEP
+        RS
+        P1
+        P2
+        APP
+    end
