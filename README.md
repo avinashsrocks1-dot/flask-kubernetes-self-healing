@@ -48,34 +48,86 @@ The project is designed to demonstrate practical Docker and Kubernetes fundament
 
 ## 4. Architecture
 
+### Visual overview
+
+The infographic below summarizes the application deployment path and the Kubernetes self-healing concept.
+
+![Project 1 Canva-style architecture infographic](docs/images/project-1-architecture.png)
+
+### Kubernetes deployment architecture
+
+This diagram shows how requests reach the Flask pods inside the local Kind cluster, and how the Deployment and ReplicaSet maintain the two replicas.
+
 ```mermaid
 flowchart TB
-    U["User / curl"]
-    PF["kubectl port-forward"]
-    S["Kubernetes Service<br/>flask-k8s-service"]
-    P1["Flask Pod 1"]
-    P2["Flask Pod 2"]
-    D["Deployment<br/>2 desired replicas"]
+    User["User / curl client"]
+    PF["kubectl port-forward<br/>localhost:5000 → Service:5000"]
+    SVC["Kubernetes Service<br/>flask-k8s-service<br/>NodePort: 30050"]
+    DEP["Deployment<br/>flask-k8s-deployment<br/>replicas: 2"]
     RS["ReplicaSet"]
-    K["Kubelet"]
-    H["Readiness and Liveness Probes"]
+    P1["Pod 1<br/>Flask container :5000"]
+    P2["Pod 2<br/>Flask container :5000"]
+    APP["Flask endpoints<br/>/  |  /health  |  /health-fail"]
 
-    U --> PF
-    PF --> S
-    S --> P1
-    S --> P2
-    D --> RS
+    User --> PF --> SVC
+    DEP --> RS
     RS --> P1
     RS --> P2
-    K --> H
-    H --> P1
-    H --> P2
+    SVC --> P1
+    SVC --> P2
+    P1 --> APP
+    P2 --> APP
+
+    subgraph Kind["Local Kind Kubernetes cluster"]
+        SVC
+        DEP
+        RS
+        P1
+        P2
+        APP
+    end
 ```
+
+Editable source: [`diagrams/architecture.mmd`](diagrams/architecture.mmd)
+
+### Self-healing workflow
+
+The workflow below distinguishes pod replacement by the ReplicaSet from container restarts triggered by repeated liveness-probe failures.
+
+```mermaid
+flowchart TD
+    Start["Deployment declares desired replicas = 2"]
+    RS["ReplicaSet observes actual Pod count"]
+    Check{"Are 2 Pods available?"}
+    Stable["Desired state maintained"]
+    Delete["One Pod is manually deleted"]
+    Low["Actual Pod count falls below 2"]
+    Replace["ReplicaSet creates replacement Pod"]
+    Ready["Replacement starts and passes readiness"]
+    Probe["Liveness probe checks /health"]
+    Healthy{"Does liveness check return HTTP 200?"}
+    Continue["Container continues running"]
+    Fail["Repeated liveness failures"]
+    Restart["Kubelet restarts affected container"]
+    Recheck["Liveness checks resume"]
+
+    Start --> RS --> Check
+    Check -->|Yes| Stable
+    Check -->|No| Replace
+    Delete --> Low --> RS
+    Replace --> Ready --> RS
+    Stable --> Probe
+    Probe --> Healthy
+    Healthy -->|Yes| Continue
+    Healthy -->|No| Fail --> Restart --> Recheck --> Probe
+```
+
+Editable source: [`diagrams/self-healing-flow.mmd`](diagrams/self-healing-flow.mmd)
 
 ### Request flow
 
 1. The user sends an HTTP request using curl.
-2. kubectl port-forward forwards the local connection to the Kubernetes Service.
+2. `kubectl port-forward` forwards the local connection to the Kubernetes Service.
 3. The Service selects pods using the application label.
 4. Traffic is directed to an available application pod.
 5. The Flask application processes the request and returns JSON.
